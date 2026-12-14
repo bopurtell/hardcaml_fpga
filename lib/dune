@@ -1,0 +1,4 @@
+(library
+ (name hardcaml_fpga)
+ (public_name hardcaml_fpga)
+ (libraries hardcaml jane_rope spawn unix yojson))

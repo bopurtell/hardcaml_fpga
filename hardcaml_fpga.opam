@@ -1,0 +1,16 @@
+opam-version: "2.0"
+synopsis: "Hardcaml FPGA target declarations and Vivado batch flows"
+description: "Declare FPGA images and out-of-context synthesis targets and run them from a project-owned executable."
+maintainer: ["Hardcaml FPGA maintainers"]
+depends: [
+  "ocaml" {>= "5.2"}
+  "dune" {>= "3.16"}
+  "hardcaml"
+  "jane_rope"
+  "spawn"
+  "yojson"
+]
+build: [
+  ["dune" "build" "-p" name "-j" jobs]
+  ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+]

@@ -1,0 +1,15 @@
+(library
+ (name fixture)
+ (modules fixture)
+ (libraries hardcaml hardcaml_fpga))
+
+(executable
+ (name smoke)
+ (modules smoke)
+ (libraries fixture hardcaml_fpga))
+
+(test
+ (name test_fpga)
+ (modules test_fpga)
+ (deps fake-vivado.sh)
+ (libraries fixture hardcaml_fpga unix yojson))
