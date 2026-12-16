@@ -131,6 +131,14 @@ be fractional. `wns_ns`/`tns_ns` and `whs_ns`/`ths_ns` are setup and hold slack
 from the final design timing summary. Routed DRC counts include critical
 warnings in `drc_warnings`. `evidence.json` gives up to 100 clocks, 20 setup and
 20 hold paths, and 100 hierarchy rows. Unavailable measurements are omitted.
+Each clock has a name and constrained `period_ns`. Optional `kind` comes from
+Vivado (`primary`, `generated`, `virtual`, or `unknown`). `source` is the primary
+clock's source pin/port list, or the generated clock's Vivado `SOURCE` (the
+reference pin/port); `master` names the generated clock's master. Per-clock
+`wns_ns` and `whs_ns` are the worst setup and hold slacks in the final report's
+Intra Clock Table, excluding inter-clock checks and other path groups. Path
+samples can include `from_clock` and `to_clock`, the clocks of the sampled
+startpoint and endpoint.
 Negative slack and DRC findings remain visible after successful tool execution;
 the run result does not convey design acceptance. No command programs a board.
 

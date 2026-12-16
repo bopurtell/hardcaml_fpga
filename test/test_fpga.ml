@@ -117,6 +117,13 @@ let test_runs catalog fake =
   expect_field ooc "bram" (`Float 0.5);
   expect_field ooc "dsp" (`Int 0);
   expect_field ooc "wns_ns" (`Float 9.25);
+  let evidence name = Yojson.Safe.from_file (output name "evidence.json") in
+  expect_field (evidence "ooc") "clocks"
+    (`List [ `Assoc [ "name", `String "clk"; "period_ns", `Float 10. ] ]);
+  expect_field (evidence "ooc") "paths"
+    (`List [ `Assoc
+      [ "from", `String "a/Q"; "to", `String "b/D"; "delay_type", `String "max"
+      ; "slack_ns", `Float 9.25 ] ]);
   putenv "FAKE_VIVADO_MODE" "unconstrained";
   expect 0 (run_stage catalog "synthesis" "counter" "synth" "unconstrained") "unconstrained synthesis failed";
   expect_field (result "unconstrained") "wns_ns" `Null;
@@ -133,12 +140,31 @@ let test_runs catalog fake =
   expect_field bitstream "ths_ns" (`Float (-0.20));
   expect_field bitstream "drc_errors" (`Int 2);
   expect_field bitstream "drc_warnings" (`Int 3);
-  let evidence = Yojson.Safe.from_file (output "bitstream" "evidence.json") in
-  expect_field evidence "clocks" (`List [ `Assoc [ "name", `String "clk"; "period_ns", `Float 10. ] ]);
+  let evidence = evidence "bitstream" in
+  expect_field evidence "clocks"
+    (`List
+      [ `Assoc
+          [ "name", `String "clk"; "period_ns", `Float 10.; "kind", `String "primary"
+          ; "source", `String "clk"; "wns_ns", `Float 8.25; "whs_ns", `Float (-0.025) ]
+      ; `Assoc
+          [ "name", `String "generated"; "period_ns", `Float 5.; "kind", `String "generated"
+          ; "source", `String "buf/O"; "master", `String "clk"
+          ; "wns_ns", `Float (-0.375); "whs_ns", `Float 0.25 ]
+      ; `Assoc [ "name", `String "pulse_only"; "period_ns", `Float 10.; "kind", `String "primary" ]
+      ; `Assoc [ "name", `String "virtual_clk"; "period_ns", `Float 12.; "kind", `String "virtual" ]
+      ; `Assoc
+          [ "name", `String "partial"; "period_ns", `Float 11.; "kind", `String "unknown"
+          ; "whs_ns", `Float (-0.010) ]
+      ]);
   expect_field evidence "paths"
-    (`List [ `Assoc
-      [ "from", `String "a/Q"; "to", `String "b/D"; "delay_type", `String "max"
-      ; "slack_ns", `Float (-0.125) ] ]);
+    (`List
+      [ `Assoc
+          [ "from", `String "a/Q"; "to", `String "b/D"; "delay_type", `String "max"
+          ; "slack_ns", `Float (-0.125); "from_clock", `String "clk"; "to_clock", `String "generated" ]
+      ; `Assoc
+          [ "from", `String "c/Q"; "to", `String "d/D"; "delay_type", `String "min"
+          ; "slack_ns", `Float (-0.10); "to_clock", `String "clk" ]
+      ]);
   let hierarchy = Yojson.Safe.Util.(member "hierarchy" evidence |> to_list) in
   expect_field (List.hd hierarchy) "bram" (`Float 0.5);
   expect_field (List.nth hierarchy 1) "name" (`String "blink/counter");

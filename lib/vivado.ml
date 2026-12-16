@@ -51,19 +51,40 @@ proc encode {value} {
     return [binary encode hex [encoding convertto utf-8 $value]]
 }
 
+proc clock_evidence {clock} {
+    set kind unknown
+    set source ""
+    set master ""
+    set generated [get_property -quiet IS_GENERATED $clock]
+    set virtual [get_property -quiet IS_VIRTUAL $clock]
+    if {$virtual eq "1"} {
+        set kind virtual
+    } elseif {$generated eq "1"} {
+        set kind generated
+        set source [get_property -quiet SOURCE $clock]
+        set master [get_property -quiet MASTER_CLOCK $clock]
+    } elseif {$generated eq "0" && $virtual eq "0"} {
+        set kind primary
+        set source [get_property -quiet SOURCE_PINS $clock]
+    }
+    return "clock\t[encode [get_property NAME $clock]]\t[get_property PERIOD $clock]\t$kind\t[encode $source]\t[encode $master]"
+}
+
 proc report_evidence {path with_drc} {
     set output [open $path w]
     try {
         puts $output "schema\t1"
         foreach clock [lrange [get_clocks -quiet] 0 99] {
-            puts $output "clock\t[encode [get_property NAME $clock]]\t[get_property PERIOD $clock]"
+            puts $output [clock_evidence $clock]
         }
         foreach delay_type {max min} {
             foreach timing_path [get_timing_paths -quiet -delay_type $delay_type -max_paths 20 -nworst 1] {
                 set source [get_property STARTPOINT_PIN $timing_path]
                 set destination [get_property ENDPOINT_PIN $timing_path]
                 set slack [get_property SLACK $timing_path]
-                puts $output "path\t$delay_type\t[encode $source]\t[encode $destination]\t$slack"
+                set from_clock [get_property -quiet STARTPOINT_CLOCK $timing_path]
+                set to_clock [get_property -quiet ENDPOINT_CLOCK $timing_path]
+                puts $output "path\t$delay_type\t[encode $source]\t[encode $destination]\t$slack\t[encode $from_clock]\t[encode $to_clock]"
             }
         }
         if {$with_drc} {
@@ -250,7 +271,8 @@ let run ~directory ~progress ~tool ~ooc ~part ~top ~xdc ~profile ~resume endpoin
   in
   List.iter (Files.require_artifact directory) artifacts;
   let evidence, drc_metrics =
-    Reports.evidence directory ~hierarchy_report:(hierarchy final) ~samples:(samples final)
+    Reports.evidence directory ~hierarchy_report:(hierarchy final)
+      ~timing_report:(timing final) ~samples:(samples final)
   in
   Files.atomic_json directory "evidence.json" evidence;
   let metrics =
